@@ -87,6 +87,13 @@ html`<!--
 //# sourceMappingURL=my-element.js.map
 ```
 
+## SSR + CDN hydration
+
+> [!WARNING]
+> If you server-side render web components from local files and hydrate on the client from a CDN, the sources must match. Stripping comments from only your local copy creates a mismatch between the server-rendered declarative shadow DOM and the client-side component definitions. This can cause hydration errors, duplicated shadow roots, or broken interactivity.
+>
+> Either strip comments from both sources or neither. If you only control the local files, do not strip comments unless the CDN serves the same modified build.
+
 ## CI/CD
 
 Run as an explicit build step in your pipeline:
