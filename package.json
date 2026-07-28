@@ -33,6 +33,10 @@
   "engines": {
     "node": ">=18.3.0"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zeroedin/strip-wc-comments.git"
+  },
   "license": "MIT",
   "dependencies": {
     "acorn": "^8.18.0"
