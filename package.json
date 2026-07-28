@@ -1,0 +1,36 @@
+{
+  "name": "strip-wc-comments",
+  "version": "0.0.1",
+  "description": "Strip JSDoc, inline, and HTML comments from distributed web component JS files",
+  "type": "module",
+  "bin": {
+    "strip-wc-comments": "./strip-wc-comments.js"
+  },
+  "files": [
+    "strip-wc-comments.js"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "mocha 'test/**/*.test.js'",
+    "prepublishOnly": "tsc"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^0.7.0",
+    "@changesets/cli": "^2.31.1",
+    "@types/node": "^22.0.0",
+    "@typescript/native": "npm:typescript@^7.0.0",
+    "chai": "^6.2.2",
+    "mocha": "^11.7.6"
+  },
+  "keywords": [
+    "web-components",
+    "comments",
+    "strip",
+    "minify",
+    "ci"
+  ],
+  "engines": {
+    "node": ">=18.3.0"
+  },
+  "license": "MIT"
+}
