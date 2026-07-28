@@ -1,6 +1,6 @@
 {
   "name": "strip-wc-comments",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Strip JSDoc, inline, and HTML comments from distributed web component JS files",
   "type": "module",
   "bin": {
