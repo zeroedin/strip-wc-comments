@@ -1,5 +1,11 @@
 # strip-wc-comments
 
+## 0.1.1
+
+### Patch Changes
+
+- [#2](https://github.com/zeroedin/strip-wc-comments/pull/2) [`91b7c7f`](https://github.com/zeroedin/strip-wc-comments/commit/91b7c7fbe02bb45612720a0641a23caeaa0196ff) Thanks [@zeroedin](https://github.com/zeroedin)! - Replaced hand-rolled comment scanner with acorn tokenizer. Fixes false positives where `//` inside regex literals, multi-line template literals, and block comments was incorrectly treated as an inline comment.
+
 ## 0.1.0
 
 ### Minor Changes
