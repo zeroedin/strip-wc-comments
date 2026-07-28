@@ -3,6 +3,7 @@
 import { readFile, writeFile, readdir, stat, mkdir } from 'node:fs/promises';
 import { join, resolve, relative, dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import * as acorn from 'acorn';
 
 interface StripOptions {
   jsdoc: boolean;
@@ -87,99 +88,97 @@ async function walkDir(dir: string): Promise<string[]> {
   return files;
 }
 
-function stripComments(source: string): string {
-  let result = source;
+interface Span { start: number; end: number }
 
-  if (opts.jsdoc) {
-    result = result.replace(/\/\*\*[\s\S]*?\*\//g, '');
+function stripComments(source: string): string {
+  const removals: Span[] = [];
+
+  const comments: Array<{ block: boolean; text: string; start: number; end: number }> = [];
+  const templateRanges: Span[] = [];
+
+  try {
+    for (const token of acorn.tokenizer(source, {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      onComment(block: boolean, text: string, start: number, end: number) {
+        comments.push({ block, text, start, end });
+      },
+      allowHashBang: true,
+    })) {
+      if (token.type.label === 'template' || token.type.label === '`') {
+        templateRanges.push({ start: token.start, end: token.end });
+      }
+    }
+  } catch {
+    return source;
+  }
+
+  for (const c of comments) {
+    if (c.block) {
+      const isJsdoc = c.text.startsWith('*');
+      if (isJsdoc && opts.jsdoc) removals.push({ start: c.start, end: c.end });
+      if (!isJsdoc) removals.push({ start: c.start, end: c.end });
+    } else {
+      const isSourcemap = c.text.startsWith('# sourceMappingURL=');
+      const isShebang = c.text.startsWith('!');
+      if (isSourcemap) {
+        if (opts.sourcemap) removals.push({ start: c.start, end: c.end });
+      } else if (isShebang) {
+        continue;
+      } else if (opts.inline) {
+        removals.push({ start: c.start, end: c.end });
+      }
+    }
   }
 
   if (opts.html) {
-    result = stripHtmlCommentsInTemplateLiterals(result);
+    for (const t of templateRanges) {
+      if (t.end - t.start < 7) continue;
+      const content = source.slice(t.start, t.end);
+      let searchFrom = 0;
+      while (true) {
+        const openIdx = content.indexOf('<!--', searchFrom);
+        if (openIdx === -1) break;
+        const closeIdx = content.indexOf('-->', openIdx + 4);
+        if (closeIdx === -1) break;
+        removals.push({ start: t.start + openIdx, end: t.start + closeIdx + 3 });
+        searchFrom = closeIdx + 3;
+      }
+    }
   }
 
-  if (opts.inline) {
-    result = stripInlineComments(result);
+  if (removals.length === 0) return source;
+
+  removals.sort((a, b) => a.start - b.start);
+
+  const out: string[] = [];
+  let pos = 0;
+  for (const r of removals) {
+    if (r.start > pos) {
+      out.push(source.slice(pos, r.start));
+    }
+    const before = source.slice(source.lastIndexOf('\n', r.start - 1) + 1, r.start);
+    const after = source.slice(r.end, source.indexOf('\n', r.end));
+    if (before.trim() === '' && after.trim() === '') {
+      const lineEnd = source.indexOf('\n', r.end);
+      pos = lineEnd === -1 ? r.end : lineEnd + 1;
+      if (out.length > 0 && out[out.length - 1].endsWith('\n')) {
+        continue;
+      }
+    } else {
+      pos = r.end;
+    }
+  }
+  if (pos < source.length) {
+    out.push(source.slice(pos));
   }
 
-  if (opts.sourcemap) {
-    result = result.replace(/^\/\/# sourceMappingURL=.*$/gm, '');
-  }
-
+  let result = out.join('');
+  result = result.replace(/[ \t]+$/gm, '');
   result = result.replace(/\n{3,}/g, '\n\n');
   result = result.trimEnd() + '\n';
 
   return result;
-}
-
-function stripHtmlCommentsInTemplateLiterals(source: string): string {
-  return source.replace(/html\s*`([\s\S]*?)`/g, (_match, inner: string) => {
-    const cleaned = inner.replace(/<!--[\s\S]*?-->/g, '');
-    return `html \`${cleaned}\``;
-  });
-}
-
-function stripInlineComments(source: string): string {
-  const lines = source.split('\n');
-  const result: string[] = [];
-
-  for (const line of lines) {
-    const stripped = removeLineComment(line);
-    if (stripped !== null) {
-      result.push(stripped);
-    }
-  }
-
-  return result.join('\n');
-}
-
-function removeLineComment(line: string): string | null {
-  const trimmed = line.trimStart();
-
-  if (trimmed.startsWith('//# source')) return line;
-  if (trimmed.startsWith('//!')) return line;
-
-  if (trimmed.startsWith('//')) {
-    return null;
-  }
-
-  let inString = false;
-  let stringChar = '';
-  let inTemplate = 0;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    const next = line[i + 1];
-
-    if (inString) {
-      if (ch === '\\') { i++; continue; }
-      if (ch === stringChar) { inString = false; }
-      continue;
-    }
-
-    if (ch === '`') {
-      inTemplate = inTemplate > 0 ? inTemplate - 1 : 1;
-      continue;
-    }
-
-    if (inTemplate > 0) {
-      if (ch === '$' && next === '{') { inTemplate++; i++; }
-      continue;
-    }
-
-    if (ch === '"' || ch === "'") {
-      inString = true;
-      stringChar = ch;
-      continue;
-    }
-
-    if (ch === '/' && next === '/') {
-      const before = line.slice(0, i).trimEnd();
-      return before || null;
-    }
-  }
-
-  return line;
 }
 
 function formatBytes(n: number): string {
