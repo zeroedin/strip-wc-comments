@@ -102,6 +102,10 @@ Run as an explicit build step in your pipeline:
 strip-wc-comments -o dist/ ./node_modules/@my-lib/elements/
 ```
 
+## Dependencies
+
+- [acorn](https://github.com/acornjs/acorn) — JavaScript tokenizer used to correctly parse comments, template literals, and regex literals
+
 ## License
 
 [MIT](LICENSE)

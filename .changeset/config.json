@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3.1.4/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "zeroedin/strip-wc-comments" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "zeroedin/strip-wc-comments", "disableThanks": true }],
   "commit": false,
   "fixed": [],
   "linked": [],
